@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huerto Digital — Gestión Comunitaria</title>
+  <!-- Tailwind CSS CDN para maquetación responsiva rápida -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN para el gráfico comparativo de esfuerzo -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Fuente Inter para máxima legibilidad -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       SISTEMA DE DISEÑO 60-30-10 Y MODO ALTO CONTRASTE / SOL
+       60% Blanco (#FFFFFF / #F8FAFC)
+       30% Azul (#0F4C81 / #1D4ED8 / #DBEAFE)
+       10% Negro (#000000 / #111827)
+       ========================================================================== */
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --blue-dark: #0F4C81;
+      --blue-primary: #1D4ED8;
+      --blue-soft: #DBEAFE;
+      --black-pure: #000000;
+      --black-ink: #111827;
+      --border-subtle: #CBD5E1;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--black-ink);
+      overflow-x: hidden;
+    }
+
+    /* Botones grandes y táctiles para exteriores / manos húmedas */
+    .btn-touch {
+      min-height: 46px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-touch:active {
+      transform: scale(0.98);
+    }
+
+    /* Animación de pulso para el botón de micrófono activo */
+    @keyframes voicePulse {
+      0% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.7); }
+      70% { box-shadow: 0 0 0 18px rgba(29, 78, 216, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0); }
+    }
+    .voice-listening {
+      animation: voicePulse 1.3s infinite;
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      border: 3px solid #1D4ED8 !important;
+    }
+
+    /* ==========================================================================
+       MODO ALTO CONTRASTE / SOL (EXTERIORES)
+       Refuerza bordes en negro puro (#000000), aumenta grosor de fuentes
+       y elimina sombras suaves para visibilidad extrema bajo luz solar directa.
+       ========================================================================== */
+    body.sun-mode {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    body.sun-mode * {
+      box-shadow: none !important;
+    }
+    body.sun-mode .card-surface,
+    body.sun-mode input,
+    body.sun-mode select,
+    body.sun-mode textarea {
+      background-color: #FFFFFF !important;
+      border: 2.5px solid #000000 !important;
+      color: #000000 !important;
+      font-weight: 600 !important;
+    }
+    body.sun-mode p,
+    body.sun-mode span,
+    body.sun-mode label,
+    body.sun-mode li {
+      font-weight: 600;
+      color: #000000;
+    }
+    body.sun-mode .text-white-keep,
+    body.sun-mode .text-white-keep * {
+      color: #FFFFFF !important;
+    }
+    body.sun-mode .bg-blue-primary {
+      background-color: #0F4C81 !important;
+      border: 2.5px solid #000000 !important;
+      color: #FFFFFF !important;
+    }
+    body.sun-mode .badge-soft {
+      background-color: #DBEAFE !important;
+      border: 2px solid #000000 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+    }
+    body.sun-mode .nav-sidebar {
+      border-right: 3px solid #000000 !important;
+    }
+    body.sun-mode .mobile-topbar {
+      border-bottom: 3px solid #000000 !important;
+    }
+
+    /* Scrollbar limpio */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F8FAFC; }
+    ::-webkit-scrollbar-thumb { background: #0F4C81; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ========================================================================
+       BARRA SUPERIOR MÓVIL (Visible en pantallas < lg)
+       ======================================================================== -->
+  <header class="mobile-topbar lg:hidden sticky top-0 z-40 bg-[#0F4C81] text-white text-white-keep px-4 py-3 flex items-center justify-between border-b-2 border-black">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-white text-[#0F4C81] flex items-center justify-center font-black border-2 border-black">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0C12 5.5 9 3 5 3c0 4 2.5 6 7 6zm0 0c0-3.5 3-6 7-6 0 4-2.5 6-7 6z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-extrabold leading-tight tracking-tight">Huerto Digital</h1>
+        <p class="text-xs text-[#DBEAFE] font-medium">Gestión Comunitaria</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleSunMode()" class="btn-touch px-3 py-1.5 rounded-lg bg-white text-black font-bold text-xs border-2 border-black flex items-center gap-1" title="Modo Alto Contraste / Sol">
+        <span>☀️</span>
+        <span class="hidden sm:inline">Sol</span>
+      </button>
+      <button onclick="toggleMobileMenu()" id="mobileMenuBtn" class="btn-touch px-3 py-1.5 rounded-lg bg-[#1D4ED8] text-white border-2 border-white font-bold text-sm" aria-label="Abrir menú">
+        ☰ Menú
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MENÚ LATERAL RESPONSIVO (30% Azul - Navegación de los 7 módulos)
+       ======================================================================== -->
+  <aside id="sidebar" class="nav-sidebar fixed inset-y-0 left-0 z-50 w-72 bg-[#0F4C81] text-white text-white-keep transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col transition-transform duration-200 border-r-2 border-black flex flex-col justify-between">
+    <div>
+      <!-- Logo y título -->
+      <div class="p-5 border-b border-[#1D4ED8] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white text-[#0F4C81] flex items-center justify-center border-2 border-black">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0C12 5.5 9 3 5 3c0 4 2.5 6 7 6zm0 0c0-3.5 3-6 7-6 0 4-2.5 6-7 6z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-black tracking-tight leading-none">Huerto Digital</h1>
+            <span class="text-xs text-[#DBEAFE] font-semibold">Panel Comunitario</span>
+          </div>
+        </div>
+        <button onclick="toggleMobileMenu()" class="lg:hidden text-white font-bold text-xl px-2 py-1 rounded hover:bg-[#1D4ED8]">✕</button>
+      </div>
+
+      <!-- Interruptor Modo Alto Contraste / Sol -->
+      <div class="px-4 pt-4 pb-2">
+        <button onclick="toggleSunMode()" id="sunModeBtn" class="btn-touch w-full rounded-xl bg-white text-black font-extrabold text-sm px-4 py-2.5 border-2 border-black flex items-center justify-between hover:bg-[#DBEAFE]">
+          <span class="flex items-center gap-2">
+            <span class="text-lg">☀️</span>
+            <span>Modo Sol / Contraste</span>
+          </span>
+          <span id="sunModeState" class="px-2 py-0.5 rounded bg-black text-white text-xs font-bold">OFF</span>
+        </button>
+      </div>
+
+      <!-- Navegación principal (7 módulos) -->
+      <nav class="p-4 space-y-1.5" aria-label="Módulos de Huerto Digital">
+        <button onclick="navigateTo('tareas')" data-nav="tareas" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">✅</span>
+          <span>1. Tareas y Equipo</span>
+        </button>
+        <button onclick="navigateTo('herramientas')" data-nav="herramientas" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">🛠️</span>
+          <span>2. Herramientas</span>
+        </button>
+        <button onclick="navigateTo('jornadas')" data-nav="jornadas" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">📅</span>
+          <span>3. Aviso de Jornadas</span>
+        </button>
+        <button onclick="navigateTo('plantas')" data-nav="plantas" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">🌿</span>
+          <span>4. Identificar Plantas</span>
+        </button>
+        <button onclick="navigateTo('esfuerzo')" data-nav="esfuerzo" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">📊</span>
+          <span>5. Esfuerzo Mensual</span>
+        </button>
+        <button onclick="navigateTo('terreno')" data-nav="terreno" class="nav-btn btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors">
+          <span class="text-lg">🗺️</span>
+          <span>6. Guía de Terreno</span>
+        </button>
+        <button onclick="openVoicePanel()" class="btn-touch w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 bg-[#1D4ED8] hover:bg-black text-white border-2 border-white/30 mt-3">
+          <span class="text-lg">🎙️</span>
+          <span>7. Comandos de Voz</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Pie del menú con perfil rápido -->
+    <div class="p-4 border-t border-[#1D4ED8] bg-[#0B3A63]">
+      <label for="quickUserName" class="block text-xs font-bold text-[#DBEAFE] mb-1">Tu nombre en el huerto:</label>
+      <input id="quickUserName" type="text" value="Carlos Mendoza" class="w-full px-3 py-2 rounded-lg bg-white text-black font-bold text-sm border-2 border-black" placeholder="Escribe tu nombre..." />
+    </div>
+  </aside>
+
+  <!-- Fondo oscuro móvil al abrir el menú -->
+  <div id="mobileOverlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+  <!-- ========================================================================
+       ÁREA PRINCIPAL DE CONTENIDO (60% Blanco)
+       ======================================================================== -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto pb-28">
+
+    <!-- Banner de feedback de comandos de voz / notificaciones -->
+    <div id="toastBanner" class="hidden fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-black text-white text-white-keep px-5 py-4 rounded-2xl border-2 border-[#1D4ED8] shadow-xl flex items-start justify-between gap-3">
+      <div>
+        <p id="toastTitle" class="font-extrabold text-sm text-[#DBEAFE]">Notificación</p>
+        <p id="toastMessage" class="text-sm font-medium mt-0.5"></p>
+      </div>
+      <button onclick="hideToast()" class="text-white font-bold text-lg leading-none">✕</button>
+    </div>
+
+    <!-- ======================================================================
+         MÓDULO 1: LISTA DE TAREAS Y TRABAJO COLABORATIVO
+         ====================================================================== -->
+    <section id="section-tareas" class="module-section space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#0F4C81] pb-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-black">Lista de Tareas y Equipo</h2>
+          <p class="text-sm text-gray-700 font-medium mt-1">Organiza actividades, asigna trabajos compartidos (2 personas) y deja retroalimentación.</p>
+        </div>
+        <button onclick="openTaskModal()" class="btn-touch bg-blue-primary bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep font-extrabold px-5 py-3 rounded-xl border-2 border-black flex items-center justify-center gap-2">
+          <span>＋</span> Nueva Tarea
+        </button>
+      </div>
+
+      <!-- Filtros grandes -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setTaskFilter('todas')" id="filter-todas" class="task-filter-btn btn-touch px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-black bg-[#0F4C81] text-white text-white-keep">Todas</button>
+        <button onclick="setTaskFilter('pendientes')" id="filter-pendientes" class="task-filter-btn btn-touch px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-[#0F4C81] bg-white text-black">Por realizar</button>
+        <button onclick="setTaskFilter('realizadas')" id="filter-realizadas" class="task-filter-btn btn-touch px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-[#0F4C81] bg-white text-black">Realizadas</button>
+      </div>
+
+      <!-- Contenedor de tarjetas de tareas -->
+      <div id="tasksList" class="grid grid-cols-1 gap-4"></div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 2: ORGANIZADOR DE HERRAMIENTAS
+         ====================================================================== -->
+    <section id="section-herramientas" class="module-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#0F4C81] pb-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black text-black">Organizador de Herramientas</h2>
+          <p class="text-sm text-gray-700 font-medium mt-1">Control en tiempo real de quién utiliza cada herramienta y cuánto tiempo lleva usándola.</p>
+        </div>
+        <div id="toolsSummaryBadge" class="badge-soft bg-[#DBEAFE] text-[#0F4C81] border-2 border-[#0F4C81] px-4 py-2 rounded-xl font-extrabold text-sm">
+          Cargando inventario...
+        </div>
+      </div>
+
+      <!-- Cuadrícula de herramientas -->
+      <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 4: AVISO DE JORNADAS COMUNITARIAS
+         ====================================================================== -->
+    <section id="section-jornadas" class="module-section hidden space-y-6">
+      <div class="border-b-2 border-[#0F4C81] pb-4">
+        <h2 class="text-2xl sm:text-3xl font-black text-black">Aviso de Jornadas</h2>
+        <p class="text-sm text-gray-700 font-medium mt-1">Consulta las próximas jornadas comunitarias y apúntate con un solo toque.</p>
+      </div>
+
+      <div id="jornadasGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 5: IDENTIFICADOR DE PLANTAS POR APARIENCIA
+         ====================================================================== -->
+    <section id="section-plantas" class="module-section hidden space-y-6">
+      <div class="border-b-2 border-[#0F4C81] pb-4">
+        <h2 class="text-2xl sm:text-3xl font-black text-black">Identificador de Plantas</h2>
+        <p class="text-sm text-gray-700 font-medium mt-1">Describe la apariencia física de una planta para descubrir su nombre y cuidados básicos.</p>
+      </div>
+
+      <!-- Formulario de descripción física -->
+      <form id="plantForm" onsubmit="identifyPlant(event)" class="card-surface bg-white p-5 sm:p-6 rounded-2xl border-2 border-[#0F4C81] shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Color de hojas</label>
+            <select id="plantColor" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black">
+              <option value="">Cualquiera</option>
+              <option value="verde intenso">Verde intenso / brillante</option>
+              <option value="verde claro">Verde claro / tierno</option>
+              <option value="verde grisaceo">Verde grisáceo / plateado</option>
+              <option value="verde oscuro">Verde oscuro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Forma de hojas</label>
+            <select id="plantShape" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black">
+              <option value="">Cualquiera</option>
+              <option value="ovalada">Ovalada / ancha</option>
+              <option value="aguja">Alargada / tipo aguja</option>
+              <option value="dentada">Dentada / aserrada</option>
+              <option value="dividida">Dividida / plumosa</option>
+              <option value="rizada">Grande / rizada</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Flores</label>
+            <select id="plantFlowers" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black">
+              <option value="">Cualquiera</option>
+              <option value="amarilla">Amarillas</option>
+              <option value="blanca">Blancas</option>
+              <option value="morada">Moradas / violetas</option>
+              <option value="naranja">Naranjas</option>
+              <option value="sin flor">Sin flores visibles</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Altura aproximada</label>
+            <select id="plantHeight" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black">
+              <option value="">Cualquiera</option>
+              <option value="baja">Baja (menos de 30 cm)</option>
+              <option value="media">Media (30 cm a 80 cm)</option>
+              <option value="alta">Alta (más de 80 cm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Textura / Olor</label>
+            <select id="plantTexture" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black">
+              <option value="">Cualquiera</option>
+              <option value="aromatica">Muy aromática / olor dulce</option>
+              <option value="mentolada">Olor fresco / mentolado</option>
+              <option value="vellosa">Vellosa / pelitos finos</option>
+              <option value="lisa">Lisa / carnosa</option>
+              <option value="lenosa">Tallo leñoso / firme</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Palabra clave (opcional)</label>
+            <input id="plantKeyword" type="text" placeholder="Ej: fruto rojo, picante, té..." class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold bg-white text-black" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="submit" class="btn-touch bg-blue-primary bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep font-extrabold px-6 py-3 rounded-xl border-2 border-black">
+            🔍 Identificar Planta
+          </button>
+          <button type="button" onclick="resetPlantSearch()" class="btn-touch bg-white hover:bg-[#DBEAFE] text-black font-bold px-5 py-3 rounded-xl border-2 border-black">
+            Ver todas las plantas
+          </button>
+        </div>
+      </form>
+
+      <!-- Resultados de identificación -->
+      <div id="plantResults" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 6: GRÁFICO COMPARATIVO DE ESFUERZO MENSUAL
+         ====================================================================== -->
+    <section id="section-esfuerzo" class="module-section hidden space-y-6">
+      <div class="border-b-2 border-[#0F4C81] pb-4">
+        <h2 class="text-2xl sm:text-3xl font-black text-black">Esfuerzo Comparativo Mensual</h2>
+        <p class="text-sm text-gray-700 font-medium mt-1">Seguimiento de horas trabajadas mes a mes por toda la comunidad del huerto.</p>
+      </div>
+
+      <!-- Tarjetas de resumen -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card-surface bg-white p-5 rounded-2xl border-2 border-[#0F4C81]">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-[#0F4C81]">Total Anual</p>
+          <p id="statTotalHours" class="text-3xl font-black text-black mt-1">0 h</p>
+        </div>
+        <div class="card-surface bg-white p-5 rounded-2xl border-2 border-[#0F4C81]">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-[#0F4C81]">Mes Más Activo</p>
+          <p id="statTopMonth" class="text-3xl font-black text-black mt-1">—</p>
+        </div>
+        <div class="card-surface bg-white p-5 rounded-2xl border-2 border-[#0F4C81]">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-[#0F4C81]">Promedio Mensual</p>
+          <p id="statAvgHours" class="text-3xl font-black text-black mt-1">0 h</p>
+        </div>
+      </div>
+
+      <!-- Gráfico de barras -->
+      <div class="card-surface bg-white p-5 sm:p-6 rounded-2xl border-2 border-[#0F4C81]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 class="text-lg font-black text-black">Horas trabajadas por mes (Ene - Dic)</h3>
+          <span class="badge-soft text-xs font-extrabold bg-[#DBEAFE] text-[#0F4C81] px-3 py-1 rounded-lg border border-[#0F4C81]">Actualización en vivo</span>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="effortChart"></canvas>
+          <!-- Respaldo visual por si Chart.js no carga -->
+          <div id="effortFallback" class="hidden h-full flex items-end justify-between gap-2 pt-6"></div>
+        </div>
+      </div>
+
+      <!-- Formulario para registrar nuevas horas -->
+      <form onsubmit="addEffortHours(event)" class="card-surface bg-white p-5 rounded-2xl border-2 border-black flex flex-col sm:flex-row items-end gap-4">
+        <div class="w-full sm:flex-1">
+          <label class="block text-sm font-extrabold text-black mb-1">Seleccionar mes</label>
+          <select id="effortMonthSelect" class="w-full p-3 rounded-xl border-2 border-gray-300 font-bold bg-white text-black"></select>
+        </div>
+        <div class="w-full sm:w-44">
+          <label class="block text-sm font-extrabold text-black mb-1">Horas a sumar</label>
+          <input id="effortHoursInput" type="number" min="1" max="100" value="4" required class="w-full p-3 rounded-xl border-2 border-gray-300 font-bold bg-white text-black" />
+        </div>
+        <button type="submit" class="btn-touch w-full sm:w-auto bg-blue-primary bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep font-extrabold px-6 py-3 rounded-xl border-2 border-black">
+          ＋ Registrar Horas
+        </button>
+      </form>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 7: GUÍA DE TERRENO Y ALTERNATIVAS DE CULTIVO
+         ====================================================================== -->
+    <section id="section-terreno" class="module-section hidden space-y-6">
+      <div class="border-b-2 border-[#0F4C81] pb-4">
+        <h2 class="text-2xl sm:text-3xl font-black text-black">Guía de Terreno y Cultivos</h2>
+        <p class="text-sm text-gray-700 font-medium mt-1">Selecciona la condición de tu terreno para recibir cuidados específicos y alternativas de cultivo.</p>
+      </div>
+
+      <!-- Selector interactivo de condiciones del terreno -->
+      <div id="terrainButtons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+      <!-- Dos bloques claros: Cuidado del terreno y Alternativas de cultivo -->
+      <div id="terrainDetail" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       MÓDULO 3: BOTÓN FLOTANTE DE COMANDOS DE VOZ (SIEMPRE VISIBLE)
+       ======================================================================== -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <button id="voiceFab" onclick="openVoicePanel()" class="btn-touch w-16 h-16 rounded-full bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep border-4 border-black shadow-2xl flex items-center justify-center" title="Activar comandos de voz">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       PANEL / MODAL DE COMANDOS DE VOZ (Web Speech API + Respaldo Simulado)
+       ======================================================================== -->
+  <div id="voiceModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="card-surface bg-white w-full max-w-lg rounded-2xl border-4 border-black p-6 space-y-5">
+      <div class="flex items-center justify-between border-b-2 border-[#0F4C81] pb-3">
+        <h3 class="text-xl font-black text-black flex items-center gap-2">🎙️ Control por Voz</h3>
+        <button onclick="closeVoicePanel()" class="btn-touch px-3 py-1 rounded-lg bg-black text-white text-white-keep font-bold">✕</button>
+      </div>
+
+      <div class="text-center space-y-3">
+        <button id="startSpeechBtn" onclick="startVoiceRecognition()" class="btn-touch w-full py-4 rounded-2xl bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep font-black text-lg border-2 border-black">
+          🎤 Pulsar para Hablar (Español)
+        </button>
+        <p id="voiceStatusText" class="text-sm font-bold text-[#0F4C81]">Listo para escuchar. Ideal si tienes las manos húmedas o hay mucho sol.</p>
+      </div>
+
+      <div class="bg-[#F8FAFC] p-4 rounded-xl border-2 border-[#0F4C81] space-y-2">
+        <p class="text-xs font-black uppercase text-[#0F4C81]">Comandos rápidos (toca para simular si no usas micrófono):</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="processVoiceCommand('ir a tareas')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a tareas"</button>
+          <button onclick="processVoiceCommand('ir a herramientas')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a herramientas"</button>
+          <button onclick="processVoiceCommand('ir a jornadas')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a jornadas"</button>
+          <button onclick="processVoiceCommand('ir a plantas')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a plantas"</button>
+          <button onclick="processVoiceCommand('ir a esfuerzo')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a esfuerzo"</button>
+          <button onclick="processVoiceCommand('ir a terreno')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Ir a terreno"</button>
+          <button onclick="processVoiceCommand('modo sol')" class="btn-touch px-3 py-1.5 rounded-lg bg-white border-2 border-black text-xs font-bold hover:bg-[#DBEAFE]">"Modo sol"</button>
+          <button onclick="processVoiceCommand('nueva tarea regar los tomates')" class="btn-touch px-3 py-1.5 rounded-lg bg-[#DBEAFE] border-2 border-black text-xs font-extrabold">"Nueva tarea regar los tomates"</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL PARA CREAR / EDITAR TAREA
+       ======================================================================== -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="card-surface bg-white w-full max-w-lg rounded-2xl border-4 border-black p-6 space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-[#0F4C81] pb-3">
+        <h3 id="taskModalTitle" class="text-xl font-black text-black">Nueva Tarea</h3>
+        <button onclick="closeTaskModal()" class="btn-touch px-3 py-1 rounded-lg bg-black text-white text-white-keep font-bold">✕</button>
+      </div>
+      <form onsubmit="saveTask(event)" class="space-y-4">
+        <input type="hidden" id="editTaskId" />
+        <div>
+          <label class="block text-sm font-extrabold text-black mb-1">Título de la tarea *</label>
+          <input id="taskTitleInput" type="text" required placeholder="Ej: Deshierbar cama de lechugas" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-sm font-extrabold text-black mb-1">Descripción breve</label>
+          <textarea id="taskDescInput" rows="2" placeholder="Detalles o materiales necesarios..." class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Persona 1 (Responsable) *</label>
+            <input id="taskPerson1Input" type="text" required placeholder="Ej: Ana López" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-sm font-extrabold text-black mb-1">Persona 2 (Trabajo compartido)</label>
+            <input id="taskPerson2Input" type="text" placeholder="Opcional (2da persona)" class="w-full p-3 rounded-xl border-2 border-gray-300 font-semibold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="btn-touch px-5 py-2.5 rounded-xl bg-white border-2 border-black font-bold">Cancelar</button>
+          <button type="submit" class="btn-touch px-6 py-2.5 rounded-xl bg-[#1D4ED8] text-white text-white-keep border-2 border-black font-extrabold">Guardar Tarea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL PARA TOMAR HERRAMIENTA (Sin usar prompt() nativo)
+       ======================================================================== -->
+  <div id="toolModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="card-surface bg-white w-full max-w-md rounded-2xl border-4 border-black p-6 space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-[#0F4C81] pb-3">
+        <h3 id="toolModalTitle" class="text-xl font-black text-black">Tomar Herramienta</h3>
+        <button onclick="closeToolModal()" class="btn-touch px-3 py-1 rounded-lg bg-black text-white text-white-keep font-bold">✕</button>
+      </div>
+      <form onsubmit="confirmTakeTool(event)" class="space-y-4">
+        <input type="hidden" id="selectedToolId" />
+        <div>
+          <label class="block text-sm font-extrabold text-black mb-1">¿Quién va a usar esta herramienta?</label>
+          <input id="toolBorrowerInput" type="text" required placeholder="Escribe tu nombre..." class="w-full p-3 rounded-xl border-2 border-gray-300 font-bold" />
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="closeToolModal()" class="btn-touch px-5 py-2.5 rounded-xl bg-white border-2 border-black font-bold">Cancelar</button>
+          <button type="submit" class="btn-touch px-6 py-2.5 rounded-xl bg-[#1D4ED8] text-white text-white-keep border-2 border-black font-extrabold">Confirmar Uso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LÓGICA JAVASCRIPT PURA (VANILLA JS)
+       ======================================================================== -->
+  <script>
+    /* ========================================================================
+       1. DATOS DE PRUEBA PRECARGADOS Y ESTADO GLOBAL
+       ======================================================================== */
+    let currentModule = 'tareas';
+    let currentTaskFilter = 'todas';
+    let selectedTerrainId = 'arcilloso';
+    let effortChartInstance = null;
+
+    // Módulo 1: Tareas precargadas (incluyendo trabajos compartidos de 2 personas y comentarios)
+    let tasks = [
+      {
+        id: 1,
+        title: 'Trasplantar plántulas de tomate cherry',
+        desc: 'Pasar las 12 plántulas del semillero al bancal sur y colocar tutores de caña.',
+        assignees: ['Ana López', 'Carlos Mendoza'],
+        done: false,
+        notes: [
+          { author: 'Ana López', time: 'Hoy, 08:15', text: 'Ya dejé los tutores cortados junto al bancal.' },
+          { author: 'Carlos Mendoza', time: 'Hoy, 08:40', text: 'Perfecto, llevo el compost para el fondo del hoyo.' }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Podar hojas secas de albahaca y menta',
+        desc: 'Retirar flores secas para estimular el crecimiento de hojas tiernas.',
+        assignees: ['Lucía Paredes'],
+        done: true,
+        notes: [
+          { author: 'Lucía Paredes', time: 'Ayer, 17:20', text: 'Listo, aproveché para dejar esquejes en agua.' }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Voltear pila de compostaje #2',
+        desc: 'Oxigenar el compost y revisar la humedad interna con la horca.',
+        assignees: ['Mateo Silva', 'Sofía Rojas'],
+        done: false,
+        notes: [
+          { author: 'Mateo Silva', time: 'Hoy, 07:50', text: 'Está un poco seco arriba, necesitaremos una regadera.' }
+        ]
+      }
+    ];
+
+    // Módulo 2: Inventario de herramientas (algunas en uso con marca de tiempo inicial)
+    const nowMs = Date.now();
+    let tools = [
+      { id: 1, name: 'Pala de punta', icon: '⛏️', status: 'en_uso', user: 'Mateo Silva', startTime: nowMs - (38 * 60 + 14) * 1000 },
+      { id: 2, name: 'Tijeras de podar', icon: '✂️', status: 'disponible', user: null, startTime: null },
+      { id: 3, name: 'Regadera 10L', icon: '🚿', status: 'en_uso', user: 'Ana López', startTime: nowMs - (12 * 60 + 5) * 1000 },
+      { id: 4, name: 'Azada de acero', icon: '🪓', status: 'disponible', user: null, startTime: null },
+      { id: 5, name: 'Carretilla metálica', icon: '🛒', status: 'en_uso', user: 'Diego Vargas', startTime: nowMs - (65 * 60 + 42) * 1000 },
+      { id: 6, name: 'Rastrillo jardinero', icon: '🧹', status: 'disponible', user: null, startTime: null }
+    ];
+
+    // Módulo 4: Próximas jornadas comunitarias
+    let jornadas = [
+      {
+        id: 1,
+        title: 'Jornada de Siembra de Otoño',
+        date: 'Sábado 19 de Diciembre',
+        time: '08:30 - 12:00',
+        activity: 'Preparación de 4 bancales nuevos, abonado con humus y siembra de lechuga, acelga y rabanito.',
+        capacity: 15,
+        attendees: ['Ana López', 'Mateo Silva', 'Lucía Paredes', 'Sofía Rojas']
+      },
+      {
+        id: 2,
+        title: 'Mantenimiento de Riego por Goteo',
+        date: 'Miércoles 23 de Diciembre',
+        time: '16:00 - 18:30',
+        activity: 'Limpieza de filtros, revisión de goteros obstruidos y ajuste de presión en la zona de aromáticas.',
+        capacity: 8,
+        attendees: ['Diego Vargas', 'Elena Torres']
+      },
+      {
+        id: 3,
+        title: 'Taller de Compostaje y Biopreparados',
+        date: 'Sábado 26 de Diciembre',
+        time: '09:00 - 11:30',
+        activity: 'Elaboración de purín de ortiga y tamizado de compost maduro para toda la comunidad.',
+        capacity: 20,
+        attendees: ['Carlos Mendoza', 'Ana López', 'Jorge Ruiz']
+      }
+    ];
+
+    // Módulo 5: Base de datos de 10 plantas comunes de huerto
+    const plantsDB = [
+      {
+        name: 'Tomate',
+        scientific: 'Solanum lycopersicum',
+        color: 'verde intenso',
+        shape: 'dividida',
+        flowers: 'amarilla',
+        height: 'alta',
+        texture: 'vellosa',
+        keywords: ['fruto rojo', 'cherry', 'tutor', 'sol'],
+        care: {
+          riego: 'Regular y profundo en la base, sin mojar las hojas.',
+          luz: 'Pleno sol (mínimo 6-8 horas diarias).',
+          suelo: 'Rico en materia orgánica y bien drenado.',
+          consejo: 'Coloca tutores y retira los brotes axilares ("chupones") para mayor producción.'
+        }
+      },
+      {
+        name: 'Albahaca',
+        scientific: 'Ocimum basilicum',
+        color: 'verde intenso',
+        shape: 'ovalada',
+        flowers: 'blanca',
+        height: 'media',
+        texture: 'aromatica',
+        keywords: ['pesto', 'olor dulce', 'cocina', 'aromática'],
+        care: {
+          riego: 'Frecuente, manteniendo el sustrato húmedo sin encharcar.',
+          luz: 'Sol directo o semisombra luminosa.',
+          suelo: 'Suelto, fértil y rico en compost.',
+          consejo: 'Poda las puntas florales apenas aparezcan para que siga dando hojas grandes.'
+        }
+      },
+      {
+        name: 'Romero',
+        scientific: 'Salvia rosmarinus',
+        color: 'verde grisaceo',
+        shape: 'aguja',
+        flowers: 'morada',
+        height: 'alta',
+        texture: 'lenosa',
+        keywords: ['arbusto', 'seco', 'mediterranea', 'aromática'],
+        care: {
+          riego: 'Escaso; tolera muy bien la sequía.',
+          luz: 'Pleno sol todo el día.',
+          suelo: 'Arenoso o pedregoso con excelente drenaje.',
+          consejo: 'Evita el exceso de agua; sus raíces se pudren con facilidad en suelos encharcados.'
+        }
+      },
+      {
+        name: 'Menta / Hierbabuena',
+        scientific: 'Mentha spicata',
+        color: 'verde oscuro',
+        shape: 'dentada',
+        flowers: 'morada',
+        height: 'baja',
+        texture: 'mentolada',
+        keywords: ['te', 'infusion', 'fresco', 'invasiva'],
+        care: {
+          riego: 'Abundante y frecuente; le gusta la humedad constante.',
+          luz: 'Semisombra o sol suave de mañana.',
+          suelo: 'Húmedo y rico en humus.',
+          consejo: 'Cultívala en maceta o con barrera radicular porque se expande muy rápido.'
+        }
+      },
+      {
+        name: 'Lechuga',
+        scientific: 'Lactuca sativa',
+        color: 'verde claro',
+        shape: 'rizada',
+        flowers: 'sin flor',
+        height: 'baja',
+        texture: 'lisa',
+        keywords: ['ensalada', 'hojas', 'tierna', 'fresca'],
+        care: {
+          riego: 'Ligero y constante cada 1-2 días.',
+          luz: 'Sol suave o semisombra en días muy calurosos.',
+          suelo: 'Fresco, suelto y con buen aporte de nitrógeno.',
+          consejo: 'Cosecha las hojas externas primero para alargar la vida de la planta.'
+        }
+      },
+      {
+        name: 'Lavanda',
+        scientific: 'Lavandula angustifolia',
+        color: 'verde grisaceo',
+        shape: 'aguja',
+        flowers: 'morada',
+        height: 'media',
+        texture: 'aromatica',
+        keywords: ['polinizadores', 'abejas', 'perfume', 'lila'],
+        care: {
+          riego: 'Moderado a escaso; dejar secar entre riegos.',
+          luz: 'Pleno sol.',
+          suelo: 'Ligero, alcalino y muy bien drenado.',
+          consejo: 'Atrae abejas y mariposas que ayudan a polinizar todo el huerto.'
+        }
+      },
+      {
+        name: 'Caléndula',
+        scientific: 'Calendula officinalis',
+        color: 'verde claro',
+        shape: 'ovalada',
+        flowers: 'naranja',
+        height: 'media',
+        texture: 'vellosa',
+        keywords: ['flor', 'plagas', 'medicinal', 'amarilla'],
+        care: {
+          riego: 'Moderado, 2 a 3 veces por semana.',
+          luz: 'Pleno sol o semisombra.',
+          suelo: 'Se adapta a casi cualquier suelo bien drenado.',
+          consejo: 'Excelente planta trampa contra pulgones; plántala cerca de tus tomates.'
+        }
+      },
+      {
+        name: 'Cilantro',
+        scientific: 'Coriandrum sativum',
+        color: 'verde claro',
+        shape: 'dividida',
+        flowers: 'blanca',
+        height: 'baja',
+        texture: 'aromatica',
+        keywords: ['culantro', 'sopa', 'condimento', 'fresco'],
+        care: {
+          riego: 'Regular, evitando que el suelo se seque por completo.',
+          luz: 'Semisombra o sol moderado.',
+          suelo: 'Suelto y fértil.',
+          consejo: 'Siembra escalonadamente cada 3 semanas para tener cosecha continua.'
+        }
+      },
+      {
+        name: 'Fresa / Frutilla',
+        scientific: 'Fragaria × ananassa',
+        color: 'verde oscuro',
+        shape: 'dentada',
+        flowers: 'blanca',
+        height: 'baja',
+        texture: 'vellosa',
+        keywords: ['fruto rojo', 'dulce', 'estolones', 'rastrera'],
+        care: {
+          riego: 'Frecuente en la base, idealmente por goteo.',
+          luz: 'Pleno sol (6 horas).',
+          suelo: 'Ligeramente ácido, rico en materia orgánica.',
+          consejo: 'Coloca acolchado de paja debajo para que los frutos no toquen la tierra húmeda.'
+        }
+      },
+      {
+        name: 'Ají / Pimiento',
+        scientific: 'Capsicum annuum',
+        color: 'verde intenso',
+        shape: 'ovalada',
+        flowers: 'blanca',
+        height: 'media',
+        texture: 'lisa',
+        keywords: ['picante', 'chile', 'pimenton', 'fruto'],
+        care: {
+          riego: 'Constante pero sin encharcar.',
+          luz: 'Pleno sol y ambiente cálido.',
+          suelo: 'Profundo, suelto y bien abonado.',
+          consejo: 'Evita cambios bruscos de humedad para prevenir la caída de flores.'
+        }
+      }
+    ];
+
+    // Módulo 6: Datos de esfuerzo mensual (horas trabajadas)
+    const monthsLabels = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    let effortHours = [42, 38, 56, 64, 52, 45, 40, 58, 72, 68, 75, 60];
+
+    // Módulo 7: Guía de condiciones del terreno y alternativas de cultivo
+    const terrainData = {
+      arcilloso: {
+        name: 'Suelo Arcilloso',
+        icon: '🧱',
+        summary: 'Pesado, retiene mucha agua y se compacta al secarse.',
+        care: [
+          'Incorpora abundante compost maduro, humus de lombriz o fibra de coco para airear la estructura.',
+          'Evita pisar los bancales cuando el suelo esté húmedo para no compactarlo más.',
+          'Utiliza bancales elevados (20-30 cm) para mejorar el drenaje superficial.',
+          'Aplica acolchado orgánico (paja u hojas secas) para evitar que se forme costra dura bajo el sol.'
+        ],
+        alternatives: [
+          { crop: 'Brócoli y Repollo', reason: 'Sus raíces firmes aprovechan muy bien la alta retención de nutrientes de la arcilla.' },
+          { crop: 'Acelga y Espinaca', reason: 'Toleran suelos pesados y agradecen la humedad constante.' },
+          { crop: 'Frijol / Poroto', reason: 'Sus raíces ayudan a romper la compactación y fijan nitrógeno al suelo.' },
+          { crop: 'Calabaza / Zapallo', reason: 'Desarrolla gran vigor gracias a la reserva de agua y minerales.' }
+        ]
+      },
+      arenoso: {
+        name: 'Suelo Arenoso',
+        icon: '🏜️',
+        summary: 'Muy suelto, drena rapidísimo y pierde nutrientes con facilidad.',
+        care: [
+          'Agrega materia orgánica (compost y estiércol curado) al inicio de cada temporada para retener humedad.',
+          'Riega con menor volumen pero mayor frecuencia, preferiblemente con riego por goteo.',
+          'Usa acolchado grueso (5-8 cm) para reducir la evaporación del agua.',
+          'Aplica abonos orgánicos líquidos de forma periódica.'
+        ],
+        alternatives: [
+          { crop: 'Zanahoria y Rabanito', reason: 'Al ser un suelo blando, las raíces crecen rectas, largas y sin deformaciones.' },
+          { crop: 'Romero y Lavanda', reason: 'Prefieren drenaje rápido y sufren menos enfermedades radiculares.' },
+          { crop: 'Cebolla y Ajo', reason: 'Los bulbos se forman sanos sin riesgo de pudrición por exceso de agua.' },
+          { crop: 'Papa / Patata', reason: 'Permite una cosecha limpia y tubérculos bien formados.' }
+        ]
+      },
+      sombra: {
+        name: 'Mucha Sombra',
+        icon: '☁️',
+        summary: 'Recibe menos de 3-4 horas de sol directo al día.',
+        care: [
+          'Reduce la frecuencia de riego, ya que la evaporación es mucho más lenta.',
+          'Vigila la aparición de babosas, caracoles y hongos por la humedad ambiental.',
+          'Poda ramas altas cercanas si es posible para dejar pasar luz filtrada.',
+          'Aprovecha paredes blancas cercanas para reflejar mayor luminosidad hacia las plantas.'
+        ],
+        alternatives: [
+          { crop: 'Lechuga y Rúcula', reason: 'Crecen tiernas y tardan más en espigarse cuando no reciben sol intenso.' },
+          { crop: 'Espinaca y Acelga', reason: 'Cultivos de hoja que producen muy bien con luz indirecta.' },
+          { crop: 'Menta y Perejil', reason: 'Aromáticas que prosperan en ambientes frescos y sombreados.' },
+          { crop: 'Cilantro', reason: 'Evita la floración prematura gracias a temperaturas más frescas.' }
+        ]
+      },
+      seco: {
+        name: 'Clima Seco / Árido',
+        icon: '☀️',
+        summary: 'Baja humedad ambiental, viento seco y alta radiación solar.',
+        care: [
+          'Instala riego por goteo o vasijas de barro enterradas (ollas de riego) para ahorrar hasta 60% de agua.',
+          'Riega exclusivamente al amanecer o al atardecer para evitar evaporación inmediata.',
+          'Coloca malla sombra (30-50%) en horas pico de radiación solar.',
+          'Agrupa las plantas en densidad media para crear un microclima más húmedo.'
+        ],
+        alternatives: [
+          { crop: 'Romero, Tomillo y Orégano', reason: 'Aromáticas mediterráneas adaptadas a estrés hídrico y sol intenso.' },
+          { crop: 'Ají / Pimiento', reason: 'Ama el calor seco y desarrolla mejor sabor bajo sol fuerte.' },
+          { crop: 'Garbanzo y Frijol caupí', reason: 'Leguminosas rústicas con muy bajo requerimiento de agua.' },
+          { crop: 'Aloe Vera y Tuna', reason: 'Plantas suculentas ideales para bordes productivos sin riego frecuente.' }
+        ]
+      },
+      humedad: {
+        name: 'Exceso de Humedad',
+        icon: '💧',
+        summary: 'Mal drenaje, charcos frecuentes y riesgo de asfixia radicular.',
+        care: [
+          'Construye camellones o bancales elevados con base de grava o ramas gruesas para drenar.',
+          'Abre pequeñas zanjas perimetrales para desviar el agua de lluvia fuera del área de cultivo.',
+          'Aumenta la distancia entre plantas para favorecer la circulación del viento y evitar hongos.',
+          'Evita regar por aspersión; prioriza el secado rápido del follaje.'
+        ],
+        alternatives: [
+          { crop: 'Menta y Hierbabuena', reason: 'Toleran raíces muy húmedas donde otras plantas se pudrirían.' },
+          { crop: 'Apio y Berro', reason: 'Necesitan alta disponibilidad de agua constante para estar crujientes.' },
+          { crop: 'Acelga', reason: 'Resiste bien suelos húmedos si se mantiene buena ventilación.' },
+          { crop: 'Cebollín / Ciboulette', reason: 'Se adapta con facilidad a sustratos con alta retención hídrica.' }
+        ]
+      }
+    };
+
+    /* ========================================================================
+       2. NAVEGACIÓN, MODO ALTO CONTRASTE Y NOTIFICACIONES
+       ======================================================================== */
+    function navigateTo(moduleId) {
+      currentModule = moduleId;
+      // Ocultar todas las secciones y mostrar la elegida
+      document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById('section-' + moduleId);
+      if (target) target.classList.remove('hidden');
+
+      // Resaltar botón activo en la barra lateral
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === moduleId) {
+          btn.classList.add('bg-white', 'text-black', 'border-2', 'border-black');
+          btn.classList.remove('text-white', 'hover:bg-[#1D4ED8]');
+        } else {
+          btn.classList.remove('bg-white', 'text-black', 'border-2', 'border-black');
+          btn.classList.add('text-white', 'hover:bg-[#1D4ED8]');
+        }
+      });
+
+      // Cerrar menú móvil si estaba abierto
+      closeMobileMenu();
+
+      // Si entramos a esfuerzo, asegurar que el gráfico se redibuje bien
+      if (moduleId === 'esfuerzo') {
+        renderEffortChart();
+      }
+    }
+
+    function toggleMobileMenu() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('mobileOverlay');
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+
+    function closeMobileMenu() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('mobileOverlay');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function toggleSunMode() {
+      document.body.classList.toggle('sun-mode');
+      const isSun = document.body.classList.contains('sun-mode');
+      document.getElementById('sunModeState').textContent = isSun ? 'ON' : 'OFF';
+      showToast(
+        isSun ? 'Modo Sol Activado ☀️' : 'Modo Estándar',
+        isSun ? 'Bordes en negro puro y fuentes reforzadas para exteriores.' : 'Se restauró el contraste estándar.'
+      );
+      if (currentModule === 'esfuerzo') renderEffortChart();
+    }
+
+    let toastTimeout = null;
+    function showToast(title, message) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMessage').textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 4500);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    function getCurrentUser() {
+      const val = document.getElementById('quickUserName').value.trim();
+      return val || 'Voluntario';
+    }
+
+    /* ========================================================================
+       3. MÓDULO 1: LISTA DE TAREAS Y TRABAJO COLABORATIVO
+       ======================================================================== */
+    function setTaskFilter(filter) {
+      currentTaskFilter = filter;
+      ['todas', 'pendientes', 'realizadas'].forEach(f => {
+        const btn = document.getElementById('filter-' + f);
+        if (f === filter) {
+          btn.className = 'task-filter-btn btn-touch px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-black bg-[#0F4C81] text-white text-white-keep';
+        } else {
+          btn.className = 'task-filter-btn btn-touch px-5 py-2.5 rounded-xl font-bold text-sm border-2 border-[#0F4C81] bg-white text-black';
+        }
+      });
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasksList');
+      const filtered = tasks.filter(t => {
+        if (currentTaskFilter === 'pendientes') return !t.done;
+        if (currentTaskFilter === 'realizadas') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card-surface bg-white p-8 rounded-2xl border-2 border-[#0F4C81] text-center font-bold text-gray-700">No hay tareas en esta categoría.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(task => {
+        const isShared = task.assignees.length >= 2;
+        const statusBtnClass = task.done
+          ? 'bg-black text-white text-white-keep border-black'
+          : 'bg-[#1D4ED8] text-white text-white-keep border-black hover:bg-[#0F4C81]';
+
+        return `
+          <article class="card-surface bg-white p-5 rounded-2xl border-2 ${task.done ? 'border-gray-400' : 'border-[#0F4C81]'} space-y-4">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+              <div class="space-y-2 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge-soft px-3 py-1 rounded-lg text-xs font-extrabold border ${task.done ? 'bg-gray-200 text-black border-black' : 'bg-[#DBEAFE] text-[#0F4C81] border-[#0F4C81]'}">
+                    ${task.done ? '✔ Realizada' : '⏳ Por realizar'}
+                  </span>
+                  ${isShared ? `
+                    <span class="px-3 py-1 rounded-lg text-xs font-black bg-black text-white text-white-keep border border-black">
+                      👥 Trabajo Compartido (2 personas)
+                    </span>
+                  ` : ''}
+                </div>
+                <h3 class="text-lg sm:text-xl font-black text-black ${task.done ? 'line-through opacity-75' : ''}">${escapeHtml(task.title)}</h3>
+                ${task.desc ? `<p class="text-sm text-gray-700 font-medium">${escapeHtml(task.desc)}</p>` : ''}
+                <p class="text-sm font-bold text-[#0F4C81]">
+                  Responsables: <span class="text-black">${task.assignees.map(escapeHtml).join(' y ')}</span>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="toggleTaskDone(${task.id})" class="btn-touch px-4 py-2.5 rounded-xl font-extrabold text-sm border-2 ${statusBtnClass}">
+                  ${task.done ? 'Reabrir' : '✓ Marcar Realizada'}
+                </button>
+                <button onclick="openTaskModal(${task.id})" class="btn-touch px-4 py-2.5 rounded-xl font-bold text-sm border-2 border-black bg-white text-black hover:bg-[#DBEAFE]">
+                  ✏️ Editar
+                </button>
+              </div>
+            </div>
+
+            <!-- Sección expandible de anotaciones y retroalimentación -->
+            <details class="bg-[#F8FAFC] rounded-xl border-2 border-[#DBEAFE] p-3.5">
+              <summary class="cursor-pointer font-extrabold text-sm text-[#0F4C81] select-none">
+                💬 Anotaciones y retroalimentación (${task.notes.length})
+              </summary>
+              <div class="mt-3 space-y-2.5">
+                ${task.notes.length === 0 ? '<p class="text-xs text-gray-600 font-semibold">Sin comentarios aún. Sé el primero en dejar una nota.</p>' : ''}
+                ${task.notes.map(n => `
+                  <div class="bg-white p-3 rounded-lg border border-gray-300">
+                    <div class="flex justify-between items-center text-xs font-extrabold text-[#0F4C81] mb-1">
+                      <span>${escapeHtml(n.author)}</span>
+                      <span class="text-gray-600">${escapeHtml(n.time)}</span>
+                    </div>
+                    <p class="text-sm text-black font-medium">${escapeHtml(n.text)}</p>
+                  </div>
+                `).join('')}
+
+                <form onsubmit="addTaskNote(event, ${task.id})" class="flex flex-col sm:flex-row gap-2 pt-2">
+                  <input type="text" id="note-input-${task.id}" required placeholder="Escribe una anotación o retroalimentación..." class="flex-1 p-2.5 rounded-xl border-2 border-gray-300 text-sm font-semibold bg-white text-black" />
+                  <button type="submit" class="btn-touch px-4 py-2 rounded-xl bg-[#0F4C81] text-white text-white-keep font-bold text-sm border-2 border-black">
+                    Comentar
+                  </button>
+                </form>
+              </div>
+            </details>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleTaskDone(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        renderTasks();
+      }
+    }
+
+    function addTaskNote(event, taskId) {
+      event.preventDefault();
+      const input = document.getElementById('note-input-' + taskId);
+      const text = input.value.trim();
+      if (!text) return;
+      const task = tasks.find(t => t.id === taskId);
+      const now = new Date();
+      const timeStr = 'Hoy, ' + now.toTimeString().slice(0, 5);
+      task.notes.push({ author: getCurrentUser(), time: timeStr, text });
+      renderTasks();
+      showToast('Anotación guardada', 'Tu comentario fue añadido a la tarea.');
+    }
+
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('taskModal');
+      const titleEl = document.getElementById('taskModalTitle');
+      document.getElementById('editTaskId').value = taskId || '';
+
+      if (taskId) {
+        const t = tasks.find(x => x.id === taskId);
+        titleEl.textContent = 'Editar Tarea';
+        document.getElementById('taskTitleInput').value = t.title;
+        document.getElementById('taskDescInput').value = t.desc;
+        document.getElementById('taskPerson1Input').value = t.assignees[0] || '';
+        document.getElementById('taskPerson2Input').value = t.assignees[1] || '';
+      } else {
+        titleEl.textContent = 'Nueva Tarea';
+        document.getElementById('taskTitleInput').value = '';
+        document.getElementById('taskDescInput').value = '';
+        document.getElementById('taskPerson1Input').value = getCurrentUser();
+        document.getElementById('taskPerson2Input').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskModal').classList.add('hidden');
+    }
+
+    function saveTask(event) {
+      event.preventDefault();
+      const editId = document.getElementById('editTaskId').value;
+      const title = document.getElementById('taskTitleInput').value.trim();
+      const desc = document.getElementById('taskDescInput').value.trim();
+      const p1 = document.getElementById('taskPerson1Input').value.trim();
+      const p2 = document.getElementById('taskPerson2Input').value.trim();
+      const assignees = p2 ? [p1, p2] : [p1];
+
+      if (editId) {
+        const t = tasks.find(x => x.id === Number(editId));
+        if (t) {
+          t.title = title;
+          t.desc = desc;
+          t.assignees = assignees;
+        }
+        showToast('Tarea actualizada', `"${title}" se guardó correctamente.`);
+      } else {
+        tasks.unshift({
+          id: Date.now(),
+          title,
+          desc,
+          assignees,
+          done: false,
+          notes: []
+        });
+        showToast('Tarea creada', `"${title}" añadida a la lista.`);
+      }
+      closeTaskModal();
+      renderTasks();
+    }
+
+    /* ========================================================================
+       4. MÓDULO 2: ORGANIZADOR DE HERRAMIENTAS CON CRONÓMETRO EN VIVO
+       ======================================================================== */
+    function formatElapsed(startTime) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function renderTools() {
+      const grid = document.getElementById('toolsGrid');
+      const inUseCount = tools.filter(t => t.status === 'en_uso').length;
+      document.getElementById('toolsSummaryBadge').textContent = `${tools.length - inUseCount} Disponibles • ${inUseCount} En uso`;
+
+      grid.innerHTML = tools.map(tool => {
+        const isInUse = tool.status === 'en_uso';
+        return `
+          <div class="card-surface bg-white p-5 rounded-2xl border-2 ${isInUse ? 'border-black' : 'border-[#0F4C81]'} flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-3xl">${tool.icon}</span>
+                <span class="px-3 py-1 rounded-lg text-xs font-black border-2 ${isInUse ? 'bg-black text-white text-white-keep border-black' : 'badge-soft bg-[#DBEAFE] text-[#0F4C81] border-[#0F4C81]'}">
+                  ${isInUse ? 'EN USO' : 'DISPONIBLE'}
+                </span>
+              </div>
+              <h3 class="text-xl font-black text-black">${escapeHtml(tool.name)}</h3>
+
+              ${isInUse ? `
+                <div class="bg-[#F8FAFC] p-3.5 rounded-xl border-2 border-[#0F4C81] space-y-1">
+                  <p class="text-xs font-extrabold text-[#0F4C81] uppercase">Persona actual:</p>
+                  <p class="text-base font-black text-black">${escapeHtml(tool.user)}</p>
+                  <p class="text-xs font-extrabold text-[#0F4C81] uppercase pt-1">Tiempo de uso:</p>
+                  <p class="text-2xl font-black font-mono text-black" data-tool-timer="${tool.id}">${formatElapsed(tool.startTime)}</p>
+                </div>
+              ` : `
+                <p class="text-sm font-semibold text-gray-600 py-3">Lista en el cobertizo para ser utilizada.</p>
+              `}
+            </div>
+
+            ${isInUse ? `
+              <button onclick="returnTool(${tool.id})" class="btn-touch w-full py-3 rounded-xl bg-white hover:bg-[#DBEAFE] text-black font-extrabold border-2 border-black">
+                ↩ Devolver Herramienta
+              </button>
+            ` : `
+              <button onclick="openToolModal(${tool.id})" class="btn-touch w-full py-3 rounded-xl bg-blue-primary bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep font-extrabold border-2 border-black">
+                ✋ Tomar Herramienta
+              </button>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openToolModal(toolId) {
+      const tool = tools.find(t => t.id === toolId);
+      document.getElementById('selectedToolId').value = toolId;
+      document.getElementById('toolModalTitle').textContent = `Tomar: ${tool.name}`;
+      document.getElementById('toolBorrowerInput').value = getCurrentUser();
+      document.getElementById('toolModal').classList.remove('hidden');
+    }
+
+    function closeToolModal() {
+      document.getElementById('toolModal').classList.add('hidden');
+    }
+
+    function confirmTakeTool(event) {
+      event.preventDefault();
+      const id = Number(document.getElementById('selectedToolId').value);
+      const borrower = document.getElementById('toolBorrowerInput').value.trim();
+      const tool = tools.find(t => t.id === id);
+      if (tool && borrower) {
+        tool.status = 'en_uso';
+        tool.user = borrower;
+        tool.startTime = Date.now();
+        closeToolModal();
+        renderTools();
+        showToast('Herramienta asignada', `${borrower} tomó "${tool.name}".`);
+      }
+    }
+
+    function returnTool(toolId) {
+      const tool = tools.find(t => t.id === toolId);
+      if (tool) {
+        const prevUser = tool.user;
+        tool.status = 'disponible';
+        tool.user = null;
+        tool.startTime = null;
+        renderTools();
+        showToast('Herramienta devuelta', `${prevUser} devolvió "${tool.name}".`);
+      }
+    }
+
+    // Actualización de cronómetros cada segundo sin reconstruir el DOM
+    setInterval(() => {
+      tools.forEach(tool => {
+        if (tool.status === 'en_uso' && tool.startTime) {
+          const el = document.querySelector(`[data-tool-timer="${tool.id}"]`);
+          if (el) el.textContent = formatElapsed(tool.startTime);
+        }
+      });
+    }, 1000);
+
+    /* ========================================================================
+       5. MÓDULO 4: AVISO DE JORNADAS COMUNITARIAS
+       ======================================================================== */
+    function renderJornadas() {
+      const grid = document.getElementById('jornadasGrid');
+      const currentUser = getCurrentUser();
+
+      grid.innerHTML = jornadas.map(j => {
+        const isAttending = j.attendees.includes(currentUser);
+        const isFull = j.attendees.length >= j.capacity && !isAttending;
+
+        return `
+          <article class="card-surface bg-white p-6 rounded-2xl border-2 border-[#0F4C81] flex flex-col justify-between gap-5">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="badge-soft px-3 py-1 rounded-lg text-xs font-extrabold bg-[#DBEAFE] text-[#0F4C81] border border-[#0F4C81]">
+                  📅 ${escapeHtml(j.date)} • ${escapeHtml(j.time)}
+                </span>
+                <span class="px-3 py-1 rounded-lg text-xs font-black bg-black text-white text-white-keep">
+                  👥 ${j.attendees.length} / ${j.capacity} asistentes
+                </span>
+              </div>
+              <h3 class="text-xl font-black text-black">${escapeHtml(j.title)}</h3>
+              <p class="text-sm text-gray-700 font-medium">${escapeHtml(j.activity)}</p>
+
+              <div class="bg-[#F8FAFC] p-3.5 rounded-xl border border-gray-300">
+                <p class="text-xs font-extrabold text-[#0F4C81] uppercase mb-2">Lista de asistentes:</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${j.attendees.map(a => `
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${a === currentUser ? 'bg-[#1D4ED8] text-white text-white-keep border-black' : 'bg-white text-black border-gray-400'}">
+                      ${escapeHtml(a)}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <button onclick="toggleJornadaAttendance(${j.id})" ${isFull ? 'disabled' : ''} class="btn-touch w-full py-3.5 rounded-xl font-black text-base border-2 border-black ${
+              isAttending
+                ? 'bg-white text-black hover:bg-[#DBEAFE]'
+                : isFull
+                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                  : 'bg-blue-primary bg-[#1D4ED8] hover:bg-[#0F4C81] text-white text-white-keep'
+            }">
+              ${isAttending ? '✕ Cancelar mi asistencia' : isFull ? 'Cupo completo' : '✋ Asistiré / Apuntarme'}
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleJornadaAttendance(id) {
+      const j = jornadas.find(x => x.id === id);
+      const user = getCurrentUser();
+      if (!j) return;
+
+      const idx = j.attendees.indexOf(user);
+      if (idx >= 0) {
+        j.attendees.splice(idx, 1);
+        showToast('Asistencia cancelada', `Te retiraste de "${j.title}".`);
+      } else if (j.attendees.length < j.capacity) {
+        j.attendees.push(user);
+        showToast('¡Apuntado con éxito!', `${user} se sumó a "${j.title}".`);
+      }
+      renderJornadas();
+    }
+
+    /* ========================================================================
+       6. MÓDULO 5: IDENTIFICADOR DE PLANTAS POR APARIENCIA
+       ======================================================================== */
+    function identifyPlant(event) {
+      if (event) event.preventDefault();
+      const color = document.getElementById('plantColor').value;
+      const shape = document.getElementById('plantShape').value;
+      const flowers = document.getElementById('plantFlowers').value;
+      const height = document.getElementById('plantHeight').value;
+      const texture = document.getElementById('plantTexture').value;
+      const keyword = document.getElementById('plantKeyword').value.trim().toLowerCase();
+
+      const criteriaCount = [color, shape, flowers, height, texture, keyword].filter(Boolean).length;
+
+      const scored = plantsDB.map(plant => {
+        let score = 0;
+        if (color && plant.color === color) score += 25;
+        if (shape && plant.shape === shape) score += 25;
+        if (flowers && plant.flowers === flowers) score += 20;
+        if (height && plant.height === height) score += 15;
+        if (texture && plant.texture === texture) score += 15;
+        if (keyword) {
+          const haystack = (plant.name + ' ' + plant.scientific + ' ' + plant.keywords.join(' ')).toLowerCase();
+          if (haystack.includes(keyword)) score += 35;
+        }
+        return { ...plant, score };
+      });
+
+      let results = criteriaCount === 0
+        ? scored
+        : scored.filter(p => p.score > 0).sort((a, b) => b.score - a.score);
+
+      renderPlantResults(results, criteriaCount > 0);
+    }
+
+    function resetPlantSearch() {
+      document.getElementById('plantForm').reset();
+      identifyPlant();
+    }
+
+    function renderPlantResults(list, showMatchBadge) {
+      const container = document.getElementById('plantResults');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="card-surface col-span-full bg-white p-8 rounded-2xl border-2 border-[#0F4C81] text-center font-bold">No encontramos coincidencias exactas. Prueba combinando menos filtros o usando una palabra clave.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const matchPct = Math.min(99, Math.max(35, p.score));
+        return `
+          <article class="card-surface bg-white p-5 rounded-2xl border-2 border-[#0F4C81] space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-xl font-black text-black">${escapeHtml(p.name)}</h3>
+                <p class="text-xs font-bold italic text-[#0F4C81]">${escapeHtml(p.scientific)}</p>
+              </div>
+              ${showMatchBadge ? `
+                <span class="px-3 py-1 rounded-lg text-xs font-black bg-black text-white text-white-keep">
+                  ${matchPct}% afinidad
+                </span>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+              <span class="badge-soft bg-[#DBEAFE] text-[#0F4C81] px-2.5 py-1 rounded-md">Hoja: ${p.color} / ${p.shape}</span>
+              <span class="badge-soft bg-[#DBEAFE] text-[#0F4C81] px-2.5 py-1 rounded-md">Flor: ${p.flowers}</span>
+              <span class="badge-soft bg-[#DBEAFE] text-[#0F4C81] px-2.5 py-1 rounded-md">Altura: ${p.height}</span>
+            </div>
+
+            <div class="bg-[#F8FAFC] p-3.5 rounded-xl border border-gray-300 space-y-1.5 text-sm">
+              <p><strong class="text-[#0F4C81]">💧 Riego:</strong> ${escapeHtml(p.care.riego)}</p>
+              <p><strong class="text-[#0F4C81]">☀️ Luz:</strong> ${escapeHtml(p.care.luz)}</p>
+              <p><strong class="text-[#0F4C81]">🌱 Suelo:</strong> ${escapeHtml(p.care.suelo)}</p>
+              <p><strong class="text-black">💡 Consejo:</strong> ${escapeHtml(p.care.consejo)}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* ========================================================================
+       7. MÓDULO 6: GRÁFICO COMPARATIVO DE ESFUERZO MENSUAL
+       ======================================================================== */
+    function initEffortSelect() {
+      const select = document.getElementById('effortMonthSelect');
+      select.innerHTML = monthsLabels.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+      select.value = new Date().getMonth();
+    }
+
+    function updateEffortStats() {
+      const total = effortHours.reduce((a, b) => a + b, 0);
+      const maxVal = Math.max(...effortHours);
+      const maxIdx = effortHours.indexOf(maxVal);
+      const avg = (total / effortHours.length).toFixed(1);
+
+      document.getElementById('statTotalHours').textContent = `${total} h`;
+      document.getElementById('statTopMonth').textContent = `${monthsLabels[maxIdx]} (${maxVal} h)`;
+      document.getElementById('statAvgHours').textContent = `${avg} h`;
+    }
+
+    function renderEffortChart() {
+      updateEffortStats();
+      const canvas = document.getElementById('effortChart');
+      const fallback = document.getElementById('effortFallback');
+
+      if (typeof Chart === 'undefined') {
+        // Respaldo CSS si el CDN de Chart.js no está disponible
+        canvas.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        const maxVal = Math.max(...effortHours, 1);
+        fallback.innerHTML = effortHours.map((val, i) => `
+          <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+            <span class="text-xs font-black text-black">${val}</span>
+            <div class="w-full bg-[#1D4ED8] border-2 border-black rounded-t-lg" style="height: ${(val / maxVal) * 80}%"></div>
+            <span class="text-xs font-bold text-[#0F4C81]">${monthsLabels[i]}</span>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (effortChartInstance) {
+        effortChartInstance.destroy();
+      }
+
+      const isSun = document.body.classList.contains('sun-mode');
+      effortChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: monthsLabels,
+          datasets: [{
+            label: 'Horas trabajadas',
+            data: effortHours,
+            backgroundColor: isSun ? '#0F4C81' : '#1D4ED8',
+            borderColor: '#000000',
+            borderWidth: 2,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#000000', font: { weight: 'bold' } },
+              grid: { color: isSun ? '#000000' : '#CBD5E1' }
+            },
+            x: {
+              ticks: { color: '#000000', font: { weight: 'bold' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function addEffortHours(event) {
+      event.preventDefault();
+      const monthIdx = Number(document.getElementById('effortMonthSelect').value);
+      const hours = Number(document.getElementById('effortHoursInput').value);
+      if (hours > 0) {
+        effortHours[monthIdx] += hours;
+        renderEffortChart();
+        showToast('Horas registradas', `Se sumaron ${hours} h al mes de ${monthsLabels[monthIdx]}.`);
+      }
+    }
+
+    /* ========================================================================
+       8. MÓDULO 7: GUÍA DE TERRENO Y ALTERNATIVAS DE CULTIVO
+       ======================================================================== */
+    function renderTerrainModule() {
+      const btnContainer = document.getElementById('terrainButtons');
+      btnContainer.innerHTML = Object.entries(terrainData).map(([key, item]) => {
+        const active = key === selectedTerrainId;
+        return `
+          <button onclick="selectTerrain('${key}')" class="btn-touch p-4 rounded-2xl border-2 text-left flex flex-col gap-1 transition-all ${
+            active
+              ? 'bg-[#0F4C81] text-white text-white-keep border-black'
+              : 'card-surface bg-white text-black border-[#0F4C81] hover:bg-[#DBEAFE]'
+          }">
+            <span class="text-2xl">${item.icon}</span>
+            <span class="font-black text-sm leading-tight">${item.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const current = terrainData[selectedTerrainId];
+      document.getElementById('terrainDetail').innerHTML = `
+        <!-- Bloque A: Información específica de cuidado -->
+        <div class="card-surface bg-white p-6 rounded-2xl border-2 border-[#0F4C81] space-y-4">
+          <div class="border-b-2 border-[#DBEAFE] pb-3">
+            <span class="badge-soft text-xs font-black uppercase bg-[#DBEAFE] text-[#0F4C81] px-3 py-1 rounded-lg">Bloque A • Manejo y Cuidado</span>
+            <h3 class="text-xl font-black text-black mt-2">${current.icon} Cómo cuidar un ${current.name}</h3>
+            <p class="text-sm font-semibold text-gray-700 mt-1">${current.summary}</p>
+          </div>
+          <ul class="space-y-3">
+            ${current.care.map(tip => `
+              <li class="flex items-start gap-2.5 text-sm font-semibold text-black">
+                <span class="w-6 h-6 rounded-full bg-[#1D4ED8] text-white text-white-keep flex items-center justify-center text-xs font-black shrink-0 mt-0.5">✓</span>
+                <span>${tip}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <!-- Bloque B: Alternativas de cultivo -->
+        <div class="card-surface bg-white p-6 rounded-2xl border-2 border-black space-y-4">
+          <div class="border-b-2 border-[#DBEAFE] pb-3">
+            <span class="text-xs font-black uppercase bg-black text-white text-white-keep px-3 py-1 rounded-lg">Bloque B • Alternativas de Cultivo</span>
+            <h3 class="text-xl font-black text-black mt-2">🌱 Cultivos recomendados</h3>
+            <p class="text-sm font-semibold text-gray-700 mt-1">Especies que prosperan naturalmente en esta condición:</p>
+          </div>
+          <div class="space-y-3">
+            ${current.alternatives.map(alt => `
+              <div class="bg-[#F8FAFC] p-3.5 rounded-xl border-2 border-[#0F4C81]">
+                <h4 class="font-black text-base text-[#0F4C81]">${alt.crop}</h4>
+                <p class="text-sm font-medium text-black mt-0.5">${alt.reason}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTerrain(key) {
+      selectedTerrainId = key;
+      renderTerrainModule();
+    }
+
+    /* ========================================================================
+       9. MÓDULO 3: ACCESIBILIDAD Y COMANDOS DE VOZ (Web Speech API + Respaldo)
+       ======================================================================== */
+    function openVoicePanel() {
+      document.getElementById('voiceModal').classList.remove('hidden');
+    }
+
+    function closeVoicePanel() {
+      document.getElementById('voiceModal').classList.add('hidden');
+    }
+
+    function startVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('voiceStatusText');
+      const fab = document.getElementById('voiceFab');
+
+      if (!SpeechRecognition) {
+        statusEl.textContent = 'Tu navegador no soporta micrófono directo. Usa los botones de comandos rápidos abajo.';
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        statusEl.textContent = '🎙️ Escuchando... Di un comando ahora.';
+        fab.classList.add('voice-listening');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        statusEl.textContent = `Escuché: "${transcript}"`;
+        processVoiceCommand(transcript);
+      };
+
+      recognition.onerror = () => {
+        statusEl.textContent = 'No pude escuchar el audio. Intenta de nuevo o usa los comandos rápidos.';
+      };
+
+      recognition.onend = () => {
+        fab.classList.remove('voice-listening');
+      };
+
+      recognition.start();
+    }
+
+    function processVoiceCommand(rawText) {
+      const cmd = rawText.toLowerCase().trim();
+      closeVoicePanel();
+
+      if (cmd.includes('nueva tarea')) {
+        const taskTitle = rawText.replace(/nueva tarea/i, '').trim();
+        if (taskTitle) {
+          tasks.unshift({
+            id: Date.now(),
+            title: taskTitle.charAt(0).toUpperCase() + taskTitle.slice(1),
+            desc: 'Creada mediante comando de voz.',
+            assignees: [getCurrentUser()],
+            done: false,
+            notes: []
+          });
+          navigateTo('tareas');
+          renderTasks();
+          showToast('🎙️ Comando ejecutado', `Nueva tarea creada: "${taskTitle}"`);
+          return;
+        }
+      }
+
+      if (cmd.includes('tarea')) {
+        navigateTo('tareas');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Lista de Tareas.');
+      } else if (cmd.includes('herramienta')) {
+        navigateTo('herramientas');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Organizador de Herramientas.');
+      } else if (cmd.includes('jornada')) {
+        navigateTo('jornadas');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Aviso de Jornadas.');
+      } else if (cmd.includes('planta')) {
+        navigateTo('plantas');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Identificador de Plantas.');
+      } else if (cmd.includes('esfuerzo') || cmd.includes('gráfico') || cmd.includes('grafico')) {
+        navigateTo('esfuerzo');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Gráfico de Esfuerzo.');
+      } else if (cmd.includes('terreno') || cmd.includes('suelo')) {
+        navigateTo('terreno');
+        showToast('🎙️ Comando ejecutado', 'Abriendo Guía de Terreno.');
+      } else if (cmd.includes('sol') || cmd.includes('contraste')) {
+        toggleSunMode();
+      } else {
+        showToast('🎙️ No reconocido', `Escuché "${rawText}". Prueba: "Ir a herramientas" o "Modo sol".`);
+      }
+    }
+
+    /* ========================================================================
+       10. UTILIDADES E INICIALIZACIÓN
+       ======================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Actualizar nombre en jornadas si el usuario cambia su perfil rápido
+      document.getElementById('quickUserName').addEventListener('input', () => {
+        if (currentModule === 'jornadas') renderJornadas();
+      });
+
+      initEffortSelect();
+      renderTasks();
+      renderTools();
+      renderJornadas();
+      identifyPlant();
+      renderTerrainModule();
+      navigateTo('tareas');
+    });
+  </script>
+</body>
+</html>
