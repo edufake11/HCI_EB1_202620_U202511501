@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huerto Digital — Gestión Colaborativa del Huerto</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Chart.js vía CDN para el gráfico comparativo de esfuerzo mensual (con respaldo automático en CSS) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- =====================================================================
+       ENCABEZADO PRINCIPAL (30% Azul + 60% Blanco + 10% Negro)
+       ===================================================================== -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌱</span>
+        <div>
+          <h1>Huerto Digital</h1>
+          <p class="brand-subtitle">Gestión colaborativa, herramientas y cultivo inteligente</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Interruptor de Modo Alto Contraste / Sol para exteriores -->
+        <button id="btn-sun-mode" class="btn btn-sun" type="button" aria-pressed="false" title="Activar modo de alto contraste para lectura bajo luz solar intensa">
+          ☀️ Modo Sol: <strong id="sun-mode-label">Desactivado</strong>
+        </button>
+
+        <!-- Botón para restaurar datos de prueba -->
+        <button id="btn-reset-demo" class="btn btn-outline-light" type="button" title="Restaurar los datos de demostración iniciales">
+          ↺ Reiniciar Datos
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de navegación por módulos -->
+    <nav class="main-nav" aria-label="Módulos de Huerto Digital">
+      <button class="nav-tab active" data-target="mod-tareas" type="button">
+        📋 Tareas y Equipo
+      </button>
+      <button class="nav-tab" data-target="mod-herramientas" type="button">
+        🛠️ Herramientas
+      </button>
+      <button class="nav-tab" data-target="mod-jornadas" type="button">
+        📅 Jornadas
+      </button>
+      <button class="nav-tab" data-target="mod-plantas" type="button">
+        🔍 Identificar Planta
+      </button>
+      <button class="nav-tab" data-target="mod-esfuerzo" type="button">
+        📊 Esfuerzo Mensual
+      </button>
+      <button class="nav-tab" data-target="mod-terreno" type="button">
+        🌍 Guía de Terreno
+      </button>
+    </nav>
+  </header>
+
+  <!-- Banner de estado de voz (visible cuando se activa el micrófono o comando simulado) -->
+  <div id="voice-status-banner" class="voice-banner hidden" role="status" aria-live="polite">
+    <div class="voice-banner-content">
+      <span class="voice-pulse" aria-hidden="true">🎙️</span>
+      <div>
+        <strong id="voice-banner-title">Escuchando comando de voz...</strong>
+        <p id="voice-banner-text">Di por ejemplo: "Ir a herramientas", "Activar modo sol" o "Nueva tarea podar rosales"</p>
+      </div>
+      <button id="btn-close-voice-banner" class="btn btn-small btn-dark" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL (60% Blanco de fondo limpio y legible)
+       ===================================================================== -->
+  <main class="main-content">
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 1: LISTA DE TAREAS Y TRABAJO COLABORATIVO
+         ------------------------------------------------------------------- -->
+    <section id="mod-tareas" class="module-section active" aria-labelledby="heading-tareas">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-tareas">1. Lista de Tareas y Trabajo Colaborativo</h2>
+          <p>Organiza actividades por realizar o realizadas, asigna trabajos en pareja (2 personas) y deja anotaciones de seguimiento.</p>
+        </div>
+        <button id="btn-open-task-modal" class="btn btn-primary btn-large" type="button">
+          + Nueva Tarea
+        </button>
+      </div>
+
+      <!-- Resumen rápido de tareas -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Por realizar</span>
+          <strong id="kpi-pending" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Realizadas</span>
+          <strong id="kpi-done" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <span class="kpi-label">Trabajo compartido (2 personas)</span>
+          <strong id="kpi-shared" class="kpi-value">0</strong>
+        </div>
+      </div>
+
+      <!-- Filtros de tareas -->
+      <div class="filter-bar" role="group" aria-label="Filtrar tareas">
+        <button class="filter-btn active" data-filter="todas" type="button">Todas</button>
+        <button class="filter-btn" data-filter="pendiente" type="button">Por realizar</button>
+        <button class="filter-btn" data-filter="realizada" type="button">Realizadas</button>
+        <button class="filter-btn" data-filter="compartida" type="button">👥 Compartidas (2 personas)</button>
+      </div>
+
+      <!-- Contenedor dinámico de tarjetas de tareas -->
+      <div id="tasks-list" class="cards-grid"></div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 2: ORGANIZADOR DE HERRAMIENTAS
+         ------------------------------------------------------------------- -->
+    <section id="mod-herramientas" class="module-section" aria-labelledby="heading-herramientas">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-herramientas">2. Organizador de Herramientas</h2>
+          <p>Consulta qué herramientas están disponibles, quién las tiene en uso y el tiempo transcurrido en vivo.</p>
+        </div>
+        <button id="btn-open-tool-modal" class="btn btn-primary btn-large" type="button">
+          + Registrar Herramienta
+        </button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Inventario</span>
+          <strong id="kpi-tools-total" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <span class="kpi-label">Disponibles</span>
+          <strong id="kpi-tools-available" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">En Uso Actualmente</span>
+          <strong id="kpi-tools-inuse" class="kpi-value">0</strong>
+        </div>
+      </div>
+
+      <div id="tools-grid" class="cards-grid tools-grid"></div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 4: AVISO DE JORNADAS
+         ------------------------------------------------------------------- -->
+    <section id="mod-jornadas" class="module-section" aria-labelledby="heading-jornadas">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-jornadas">4. Aviso de Jornadas Comunitarias</h2>
+          <p>Revisa las próximas fechas de trabajo colectivo y confirma tu asistencia con un solo toque.</p>
+        </div>
+        <button id="btn-open-jornada-modal" class="btn btn-primary btn-large" type="button">
+          + Publicar Jornada
+        </button>
+      </div>
+
+      <div id="jornadas-list" class="cards-grid"></div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 5: IDENTIFICADOR DE PLANTAS POR APARIENCIA
+         ------------------------------------------------------------------- -->
+    <section id="mod-plantas" class="module-section" aria-labelledby="heading-plantas">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-plantas">5. Identificador de Plantas por Apariencia</h2>
+          <p>Describe las características físicas que observas en el huerto para conocer su nombre y ficha de cuidados.</p>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- Formulario de descripción -->
+        <form id="plant-id-form" class="card form-card">
+          <h3>Describe la planta observada</h3>
+
+          <div class="form-group">
+            <label for="plant-keyword">Palabras clave o detalle rápido (opcional)</label>
+            <input type="text" id="plant-keyword" placeholder="Ej. olor fuerte, fruto rojo, hojas peludas..." />
+          </div>
+
+          <div class="form-group">
+            <label for="plant-leaf-color">Color principal de las hojas</label>
+            <select id="plant-leaf-color">
+              <option value="">-- Cualquier color --</option>
+              <option value="verde-intenso">Verde intenso / brillante</option>
+              <option value="verde-grisaceo">Verde grisáceo / plateado</option>
+              <option value="verde-claro">Verde claro / tierno</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="plant-leaf-shape">Forma de las hojas</label>
+            <select id="plant-leaf-shape">
+              <option value="">-- Cualquier forma --</option>
+              <option value="alargada">Alargadas, finas o en aguja</option>
+              <option value="ancha">Anchas, ovaladas o acorazonadas</option>
+              <option value="dentada">Dentadas, lobuladas o recortadas</option>
+              <option value="carnosa">Carnosas / gruesas (suculenta)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="plant-flower">Flores visibles</label>
+            <select id="plant-flower">
+              <option value="">-- Cualquiera / No observo --</option>
+              <option value="amarilla">Flores amarillas</option>
+              <option value="blanca">Flores blancas</option>
+              <option value="morada">Flores moradas o azuladas</option>
+              <option value="naranja">Flores naranjas intensas</option>
+              <option value="sin-flor">Sin flores llamativas</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="plant-height">Altura aproximada</label>
+            <select id="plant-height">
+              <option value="">-- Cualquier altura --</option>
+              <option value="baja">Baja (menos de 30 cm)</option>
+              <option value="media">Media (30 cm a 1 metro)</option>
+              <option value="alta">Alta (más de 1 metro)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="plant-texture">Textura o aroma</label>
+            <select id="plant-texture">
+              <option value="">-- Cualquier textura --</option>
+              <option value="aromatica">Muy aromática al frotar</option>
+              <option value="lisa">Lisa y suave</option>
+              <option value="vellosa">Ligeramente peluda / áspera</option>
+              <option value="espinosa">Bordes con espinas pequeñas</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-large">🔍 Identificar Planta</button>
+            <button type="button" id="btn-clear-plant-form" class="btn btn-outline">Limpiar</button>
+          </div>
+        </form>
+
+        <!-- Resultados de identificación -->
+        <div class="results-panel">
+          <h3>Coincidencias y Ficha de Cuidados</h3>
+          <div id="plant-results-list" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 6: GRÁFICO COMPARATIVO DE ESFUERZO MENSUAL
+         ------------------------------------------------------------------- -->
+    <section id="mod-esfuerzo" class="module-section" aria-labelledby="heading-esfuerzo">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-esfuerzo">6. Gráfico Comparativo de Esfuerzo Mensual</h2>
+          <p>Visualiza las horas de trabajo invertidas en el huerto mes por mes y registra nuevas sesiones.</p>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-blue">
+          <span class="kpi-label">Total Horas Anuales</span>
+          <strong id="kpi-total-hours" class="kpi-value">0 h</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Mes con Mayor Esfuerzo</span>
+          <strong id="kpi-peak-month" class="kpi-value">-</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Promedio Mensual</span>
+          <strong id="kpi-avg-hours" class="kpi-value">0 h</strong>
+        </div>
+      </div>
+
+      <div class="two-col-layout effort-layout">
+        <div class="card chart-card">
+          <h3>Comparativa de Horas Trabajadas (Enero – Diciembre)</h3>
+          <div class="chart-wrapper">
+            <canvas id="effort-chart" aria-label="Gráfico de barras de esfuerzo mensual"></canvas>
+          </div>
+          <!-- Respaldo visual en CSS puro si Chart.js no está disponible -->
+          <div id="css-fallback-chart" class="css-bar-chart hidden" aria-label="Gráfico de barras en CSS"></div>
+        </div>
+
+        <form id="effort-log-form" class="card form-card">
+          <h3>Registrar Esfuerzo de Jornada</h3>
+          <p class="helper-text">Suma horas trabajadas a un mes para actualizar la comparativa.</p>
+
+          <div class="form-group">
+            <label for="effort-month">Mes</label>
+            <select id="effort-month" required>
+              <option value="0">Enero</option>
+              <option value="1">Febrero</option>
+              <option value="2">Marzo</option>
+              <option value="3">Abril</option>
+              <option value="4">Mayo</option>
+              <option value="5">Junio</option>
+              <option value="6">Julio</option>
+              <option value="7">Agosto</option>
+              <option value="8">Septiembre</option>
+              <option value="9">Octubre</option>
+              <option value="10">Noviembre</option>
+              <option value="11">Diciembre</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="effort-hours">Horas trabajadas a sumar</label>
+            <input type="number" id="effort-hours" min="1" max="100" step="0.5" value="3" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-large">+ Añadir al Gráfico</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         MÓDULO 7: GUÍA DE TERRENO Y ALTERNATIVAS DE CULTIVO
+         ------------------------------------------------------------------- -->
+    <section id="mod-terreno" class="module-section" aria-labelledby="heading-terreno">
+      <div class="section-header">
+        <div>
+          <h2 id="heading-terreno">7. Guía de Terreno y Alternativas de Cultivo</h2>
+          <p>Selecciona la condición de tu parcela para recibir recomendaciones de manejo del suelo y cultivos ideales.</p>
+        </div>
+      </div>
+
+      <!-- Selector visual de condiciones -->
+      <div id="terrain-selector" class="terrain-buttons" role="group" aria-label="Condiciones del terreno">
+        <button class="terrain-btn active" data-terrain="arcilloso" type="button">
+          🧱 Suelo Arcilloso
+        </button>
+        <button class="terrain-btn" data-terrain="arenoso" type="button">
+          🏜️ Suelo Arenoso
+        </button>
+        <button class="terrain-btn" data-terrain="sombra" type="button">
+          🌥️ Mucha Sombra
+        </button>
+        <button class="terrain-btn" data-terrain="seco" type="button">
+          ☀️ Clima Seco
+        </button>
+        <button class="terrain-btn" data-terrain="humedad" type="button">
+          💧 Exceso de Humedad
+        </button>
+      </div>
+
+      <!-- Panel dinámico de cuidados + alternativas -->
+      <div id="terrain-guide-output" class="two-col-layout terrain-output"></div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MÓDULO 3: ACCESIBILIDAD Y COMANDOS DE VOZ (Botón flotante + Drawer)
+       ===================================================================== -->
+  <div class="voice-fab-container">
+    <button id="btn-voice-drawer" class="btn btn-dark btn-voice-help" type="button" title="Abrir lista de comandos de voz rápidos">
+      💬 Comandos
+    </button>
+    <button id="btn-voice-mic" class="btn-voice-fab" type="button" aria-label="Activar comando de voz" title="Activar micrófono para comandos de voz (ideal con manos húmedas o sol intenso)">
+      <span class="mic-icon" aria-hidden="true">🎤</span>
+      <span class="mic-text">VOZ</span>
+    </button>
+  </div>
+
+  <!-- Panel lateral / modal de comandos de voz rápidos (simulación + ayuda) -->
+  <div id="voice-commands-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="voice-modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="voice-modal-title">🎙️ Asistente por Voz (Manos Libres)</h3>
+        <button class="btn-close-modal" data-close="voice-commands-modal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <p>Diseñado para operar el huerto con manos húmedas, con guantes o bajo luz solar fuerte. Pulsa el micrófono o prueba un comando directo:</p>
+      <div class="voice-presets">
+        <button class="btn btn-outline voice-preset-btn" data-cmd="activar modo sol" type="button">☀️ "Activar modo sol"</button>
+        <button class="btn btn-outline voice-preset-btn" data-cmd="ir a herramientas" type="button">🛠️ "Ir a herramientas"</button>
+        <button class="btn btn-outline voice-preset-btn" data-cmd="ir a jornadas" type="button">📅 "Ir a jornadas"</button>
+        <button class="btn btn-outline voice-preset-btn" data-cmd="ir a terreno" type="button">🌍 "Ir a terreno"</button>
+        <button class="btn btn-outline voice-preset-btn" data-cmd="nueva tarea revisar riego por goteo" type="button">📋 "Nueva tarea revisar riego por goteo"</button>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-start-real-voice" class="btn btn-primary btn-large" type="button">🎤 Escuchar Micrófono Ahora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALES DE INTERACCIÓN (Tareas, Herramientas, Jornadas)
+       ===================================================================== -->
+
+  <!-- Modal Crear / Editar Tarea -->
+  <div id="task-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="task-modal-title">Nueva Tarea del Huerto</h3>
+        <button class="btn-close-modal" data-close="task-modal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="task-form">
+        <input type="hidden" id="task-id" />
+        <div class="form-group">
+          <label for="task-title">Descripción de la tarea *</label>
+          <input type="text" id="task-title" placeholder="Ej. Deshierbar bancal de zanahorias" required />
+        </div>
+        <div class="form-group">
+          <label for="task-zone">Zona / Bancal</label>
+          <input type="text" id="task-zone" placeholder="Ej. Bancal Norte, Invernadero..." value="Bancal General" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-person1">Responsable 1 *</label>
+            <input type="text" id="task-person1" placeholder="Nombre persona 1" required />
+          </div>
+          <div class="form-group">
+            <label for="task-person2">Responsable 2 (Trabajo compartido)</label>
+            <input type="text" id="task-person2" placeholder="Opcional (2ª persona)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-status">Estado</label>
+          <select id="task-status">
+            <option value="pendiente">Por realizar</option>
+            <option value="realizada">Realizada</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="task-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-large">Guardar Tarea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tomar Herramienta -->
+  <div id="use-tool-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="use-tool-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="use-tool-title">Registrar Uso de Herramienta</h3>
+        <button class="btn-close-modal" data-close="use-tool-modal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="use-tool-form">
+        <input type="hidden" id="use-tool-id" />
+        <p id="use-tool-name-display" class="highlight-box"></p>
+        <div class="form-group">
+          <label for="tool-user-name">¿Quién va a utilizar esta herramienta? *</label>
+          <input type="text" id="tool-user-name" placeholder="Escribe tu nombre" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="use-tool-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-large">Iniciar Uso y Cronómetro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Agregar Nueva Herramienta al Inventario -->
+  <div id="new-tool-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="new-tool-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="new-tool-title">Añadir Herramienta al Inventario</h3>
+        <button class="btn-close-modal" data-close="new-tool-modal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="new-tool-form">
+        <div class="form-group">
+          <label for="new-tool-name">Nombre de la herramienta *</label>
+          <input type="text" id="new-tool-name" placeholder="Ej. Horca de doble mango" required />
+        </div>
+        <div class="form-group">
+          <label for="new-tool-category">Categoría</label>
+          <select id="new-tool-category">
+            <option value="Excavación y Tierra">Excavación y Tierra</option>
+            <option value="Poda y Corte">Poda y Corte</option>
+            <option value="Riego">Riego</option>
+            <option value="Transporte">Transporte</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="new-tool-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-large">Agregar Herramienta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Publicar Nueva Jornada -->
+  <div id="jornada-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="jornada-modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="jornada-modal-title">Publicar Nueva Jornada</h3>
+        <button class="btn-close-modal" data-close="jornada-modal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="jornada-form">
+        <div class="form-group">
+          <label for="jornada-title">Actividad / Título de la jornada *</label>
+          <input type="text" id="jornada-title" placeholder="Ej. Siembra de temporada y abonado" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jornada-date">Fecha *</label>
+            <input type="date" id="jornada-date" required />
+          </div>
+          <div class="form-group">
+            <label for="jornada-time">Horario *</label>
+            <input type="text" id="jornada-time" placeholder="Ej. 08:30 - 12:00" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="jornada-desc">Detalles y materiales recomendados</label>
+          <textarea id="jornada-desc" rows="3" placeholder="Indica qué se hará y si conviene traer guantes o sombrero..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="jornada-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-large">Publicar Aviso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pie de página -->
+  <footer class="app-footer">
+    <p><strong>Huerto Digital</strong> · Diseño de alto contraste (60% Blanco · 30% Azul · 10% Negro) optimizado para trabajo en campo.</p>
+  </footer>
+</body>
+</html>
